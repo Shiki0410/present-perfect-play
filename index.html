@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>《现在完成时》在线试玩</title><link rel="icon" href="data:,">
+<style>
+:root{--ink:#22303f;--paper:#f3efe6;--c:#2f8f8a}
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#11161c;overflow:hidden;font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;color:var(--ink)}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:#11161c}
+canvas{display:block;outline:0;background:#11161c}
+#cover{position:fixed;inset:0;background:var(--paper);display:grid;grid-template-rows:52vh 1fr;transition:opacity .8s}
+#cover.off{opacity:0;pointer-events:none}
+#pic{background:#b9433a url(cover.jpg) center 30%/cover}
+#txt{padding:5vh 4vw 4vh;display:grid;grid-template-columns:5fr 4fr 4fr;gap:4vw;align-items:start}
+h1{font-size:clamp(30px,3.6vw,62px);line-height:1.12;font-weight:700;letter-spacing:.02em;margin-left:-.5em}
+h1+p{margin-top:1.2em;font-size:16px;line-height:1.9;max-width:24em}
+#num{font-size:clamp(52px,6.4vw,110px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em;font-family:Georgia,"Times New Roman",serif}
+#num small{font-size:.22em;letter-spacing:0;margin-left:.4em}
+#bar{height:2px;background:#22303f22;margin:18px 0 14px}#bar i{display:block;height:100%;width:0;background:var(--c)}
+#msg{font-size:14px;line-height:1.8;min-height:3.6em}
+table{font-size:14px;line-height:2;border-collapse:collapse}td:first-child{padding-right:1.6em;white-space:nowrap}
+button{font:inherit;font-size:16px;color:var(--paper);background:var(--ink);border:0;padding:.7em 1.6em;cursor:pointer;margin-top:10px}button:hover{background:var(--c)}
+#full{position:fixed;right:14px;bottom:12px;font-size:13px;padding:.4em .9em;margin:0;background:#11161c99;opacity:.0;transition:opacity .3s}body.in #full{opacity:.75}body.in.idle #full{opacity:0}
+@media(max-width:820px){#txt{grid-template-columns:1fr;overflow:auto}#cover{grid-template-rows:30vh 1fr}}
+</style></head><body>
+<div id="stage"><canvas id="c" tabindex="1" width="1920" height="1080"></canvas></div>
+<div id="cover"><div id="pic"></div><div id="txt">
+<div><h1>《现在完成时》</h1><p>周德明照了一辈子相，现在常常记不清自己在哪一年。你替他走回五个年代，一张一张照下去，找他和秀英约好的那张合影。</p></div>
+<table><tr><td>W A S D</td><td>走路，按住 Shift 快走</td></tr><tr><td>F</td><td>站进地上的圈里，举起相机</td></tr><tr><td>空格</td><td>按快门、下一句</td></tr><tr><td>E</td><td>和人说话、动手做事</td></tr><tr><td>H</td><td>不知道去哪，按一下</td></tr><tr><td>Tab</td><td>翻开相册</td></tr><tr><td></td><td>先把键盘换成英文输入法</td></tr></table>
+<div><div id="num">0<small>%</small></div><div id="bar"><i></i></div><div id="msg"></div></div>
+</div></div>
+<button id="full">全屏</button>
+<script>
+const $=q=>document.querySelector(q),cv=$('#c'),q=new URLSearchParams(location.search);
+const say=t=>$('#msg').innerHTML=t,pct=p=>{$('#num').firstChild.data=Math.floor(p);$('#bar i').style.width=p+'%'};
+function fit(){const w=innerWidth,h=innerHeight,k=Math.min(w/16,h/9);cv.style.width=k*16+'px';cv.style.height=k*9+'px'}fit();addEventListener('resize',fit);
+// 清晰度跟着电脑走：一半以上的帧慢过 27 帧，就降一档；记在浏览器里，下次直接从这一档开始
+const Q=[1920,1600,1366,1200,1080,960,800];let qi=0;
+function size(){cv.width=Q[qi];cv.height=Math.round(Q[qi]*9/16)}
+function pace(){const s=+localStorage.getItem('pp-q')||Math.min(1920,innerWidth*devicePixelRatio);qi=Math.max(0,Q.findIndex(w=>w<=s+1));if(qi<0)qi=Q.length-1;size();
+  let a=[],last=0,from=performance.now()+12000,bad=0;const f=t=>{if(document.hidden||t-last>1500)a=[];else if(t>from)a.push(t-last);last=t;
+    if(a.length>30&&a.reduce((x,y)=>x+y,0)>4000){a.sort((x,y)=>x-y);bad=a[a.length>>1]>37?bad+1:0;a=[];if(bad>1&&qi<Q.length-1){qi++;bad=0;size();localStorage.setItem('pp-q',Q[qi]);console.log('PP_WEBQ',Q[qi])}}
+    requestAnimationFrame(f)};requestAnimationFrame(f)}
+$('#full').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();cv.focus()};
+let t0;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(t0);t0=setTimeout(()=>document.body.classList.add('idle'),2500)});
+const gl=(()=>{const g=document.createElement('canvas').getContext('webgl2');return g&&{bc7:!!g.getExtension('EXT_texture_compression_bptc')}})();
+if(location.hostname==='localhost'){window.glbad=[];const P=WebGL2RenderingContext.prototype,l=P.linkProgram;P.linkProgram=function(p){l.call(this,p);if(!this.getProgramParameter(p,this.LINK_STATUS)){const e=[this.getProgramInfoLog(p),...this.getAttachedShaders(p).map(s=>this.getShaderInfoLog(s))].join(' / ').slice(0,400);glbad.push(e);console.error('GLBAD',e)}}}
+// 引擎转出来的着色器把临时变量全写成全局的，浏览器转译后每个像素都在内存里倒腾，慢几十倍。编译前挪进 main 里。
+function tidy(src){
+  // 查表用的常量数组改成只读
+  for(const m of [...src.matchAll(/^\s*vec4 (ImmCB_\w+)\[(\d+)\];\s*$/gm)]){const v=[];const r=new RegExp('^\\s*'+m[1]+'\\[(\\d+)\\]\\s*=\\s*(vec4\\([^;]*\\));\\s*$','gm');for(const x of src.matchAll(r))v[+x[1]]=x[2];
+    if(v.length==+m[2]&&!v.includes(undefined)&&Object.keys(v).length==v.length)src=src.replace(r,'').replace(m[0],'\nconst vec4 '+m[1]+'['+m[2]+']=vec4['+m[2]+']('+v.join(',')+');')}
+  const L=src.split('\n'),mv=[],re=/^\s*(?:(?:lowp|mediump|highp)\s+)?(?:float|int|uint|bool|[biu]?vec[234]|mat[234])\s+(u_xlat\w*|ImmCB_\w+|TempArray\w*)(\[\d+\])?;\s*$/;let d=0,pp=0;
+  for(let i=0;i<L.length;i++){const l=L[i];if(/^\s*#\s*if/.test(l))pp++;else if(/^\s*#\s*endif/.test(l))pp--;
+    if(d===0&&/^void main\(/.test(l)){let j=i;while(j<L.length&&!L[j].includes('{'))j++;if(j>=L.length)return src;L[j]=L[j].replace('{','{\n'+mv.filter(m=>m[1]===pp).map(m=>m[0]).join('\n'));for(const m of mv)if(m[1]===pp)L[m[2]]='';return L.join('\n')}
+    if(d===0&&re.test(l))mv.push([l,pp,i]);for(const c of l)if(c==='{')d++;else if(c==='}')d--}
+  return src}
+{const P=WebGL2RenderingContext.prototype,o=P.shaderSource;P.shaderSource=function(s,src){return o.call(this,s,q.get('raw')&&location.hostname==='localhost'?src:tidy(src))}}
+async function piece(u,cache){
+  let r=cache&&await cache.match(u);
+  for(let i=0;!r&&i<6;i++){try{const x=await fetch(u);if(!x.ok)throw 0;const b=await x.arrayBuffer();if(cache)try{await cache.put(u,new Response(b.slice(0)))}catch(e){}r=new Response(b)}catch(e){await new Promise(k=>setTimeout(k,800*(i+1)))}}
+  if(!r)throw Error('网断了，刷新一下，会接着下');
+  return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).blob()
+}
+async function go(){
+  const m=await(await fetch('files.json',{cache:'no-cache'})).json(),mb=Math.round(m.gz/1e6);
+  say(`第一次打开要下 ${mb} MB，下完自动开始。下过一次，再开就不用等了。`);
+  let cache=null;try{cache=await caches.open('pp-'+m.v);for(const k of await caches.keys())if(k.startsWith('pp-')&&k!=='pp-'+m.v)caches.delete(k)}catch(e){}
+  const out={},job=[];let got=0;for(const f of m.files){out[f.name]=[];f.parts.forEach((p,i)=>job.push(async()=>{out[f.name][i]=await piece(p.u,cache);got+=p.n;pct(got/m.gz*92)}))}
+  await Promise.all([...Array(6)].map(async()=>{while(job.length)await job.shift()()}));
+  say('下好了，正在打开。这一步要半分钟左右，画面会停一下。');
+  const url=(n,t)=>URL.createObjectURL(new Blob(out[n],{type:t}));
+  const s=document.createElement('script');s.src=url('loader.js','text/javascript');await new Promise((a,b)=>{s.onload=a;s.onerror=b;document.body.append(s)});
+  const u=await createUnityInstance(cv,{dataUrl:url('data','application/octet-stream'),frameworkUrl:url('framework.js','text/javascript'),codeUrl:url('wasm','application/wasm'),
+    companyName:m.company,productName:m.product,productVersion:m.v,matchWebGLToCanvasSize:false,autoSyncPersistentDataPath:true,showBanner:(t,k)=>{console.log('banner',k,t);if(k==='error')say(t)},
+    arguments:location.hostname==='localhost'&&q.get('arg')?q.get('arg').split(' '):[]},p=>pct(92+p*8));
+  window.game=u;if(!q.get('fix'))pace();for(const k in out)delete out[k];$('#cover').classList.add('off');document.body.classList.add('in');cv.focus();cv.addEventListener('mousedown',()=>cv.focus())
+}
+if(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent))say('手机上玩不了，请用电脑打开，要用键盘和鼠标。');
+else if(!gl||!window.DecompressionStream)say('这个浏览器打不开，换成新一点的 Chrome 或 Edge 再试。');
+else go().catch(e=>{console.error(e);say(String(e.message||e)+'<br><button onclick="location.reload()">再试一次</button>')});
+</script></body></html>
